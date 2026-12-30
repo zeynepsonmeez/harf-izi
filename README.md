@@ -52,9 +52,11 @@ pytest                                 # testleri çalıştır
 - `errors` üretecin eklediği hataların **doğru cevap anahtarıdır**; 2. kişi hizalama koduyla bulduğu hataları bununla karşılaştırarak hata çıkarım motorunu değerlendirir. Model **eğitiminde kullanılmaz**.
 - `pos` referans metindeki karakter konumudur; `ref == ""` araya eklemedir.
 
+Ayrıntılar ve 2. kişiye öneriler: [docs/veri-teslim.md](docs/veri-teslim.md)
+
 ## Sınırlılıklar
 
-- `configs/profiles.yaml` içindeki oranlar **ilk sürüm varsayımlarıdır**; literatür ve uzman görüşüyle güncellenmeli.
+- `configs/profiles.yaml` içindeki hata türleri ve yönleri kaynaklara dayanır ([docs/kaynaklar.md](docs/kaynaklar.md)); **sayısal oranlar ise varsayımdır**, uzman görüşü veya gerçek veriyle güncellenmeli.
 - Sentetik veride alınan başarı, modelin bizim eklediğimiz örüntüleri öğrendiğini gösterir; gerçek çocuklarda çalıştığını kanıtlamaz.
 
 ## Commit kuralları
