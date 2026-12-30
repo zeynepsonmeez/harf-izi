@@ -1,4 +1,7 @@
-"""harf-izi Streamlit arayüzü: dikteyi dinlet, yazılanı gir, risk skorunu ve hata türlerini gör.
+"""harf-izi Streamlit arayüzü.
+
+Akış: dikteyi dinlet → çocuğun yazdığını elle gir ya da defter fotoğrafından okut (öğretmen onaylar)
+→ hata türleri ve yaşıtlarına göre risk değerlendirmesi.
 
 Çalıştırma (önce veri üretip modeli eğitin):
     python scripts/generate_dataset.py
@@ -17,13 +20,16 @@ import joblib
 import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from harf_izi.align import CORRECT, align  # noqa: E402
+from harf_izi.error_ops import CONFOUNDER_TYPES, RISK_TYPES  # noqa: E402
 from harf_izi.features import FEATURE_NAMES, FEATURE_TYPES, extract_features  # noqa: E402
 from harf_izi.model import explain  # noqa: E402
+from harf_izi.ocr import DEFAULT_MODEL, available_models, transcribe  # noqa: E402
 
 MODEL_PATH = ROOT / "models" / "ana.joblib"
 METRICS_PATH = ROOT / "reports" / "metrikler_ana.json"
@@ -33,27 +39,58 @@ TYPE_LABELS = {
     "harf_ekleme": "Harf ekleme",
     "yer_degistirme": "Harf sırası değişimi",
     "unlu_karismasi": "Ünlü karışması",
-    "gorsel_karisma": "Görsel karışma (b-d, m-n)",
-    "bitisik_ayri": "Bitişik/ayrı yazma",
-    "unsuz_benzesmesi": "Ünsüz benzeşmesi (p-b, t-d, k-g)",
+    "gorsel_karisma": "Görsel karışma (b–d, m–n)",
+    "bitisik_ayri": "Bitişik / ayrı yazma",
+    "unsuz_benzesmesi": "Ünsüz benzeşmesi (p–b, t–d, k–g)",
     "g_yumusak": "Ğ hatası",
-    "aksan_kaybi": "Nokta/çengel kaybı (ç, ş, ı, ö, ü)",
+    "aksan_kaybi": "Nokta / çengel kaybı",
     "yazim_kurali": "Yazım kuralı (de/da, kesme, büyük harf)",
-    "diger_degistirme": "Diğer harf hatası",
+    "diger_degistirme": "Diğer harf değişimi",
     "noktalama": "Noktalama",
 }
-FEATURE_LABELS = {f"oran_{t}": TYPE_LABELS[t] for t in FEATURE_TYPES} | {
-    "toplam_risk_orani": "Toplam risk hatası oranı",
-    "toplam_yaniltici_orani": "Disleksi dışı hata oranı",
-    "hatali_sozcuk_orani": "Hatalı sözcük oranı",
+FEATURE_LABELS = {f"oran_{t}": TYPE_LABELS[t].lower() for t in FEATURE_TYPES} | {
+    "toplam_risk_orani": "toplam hata oranı",
+    "toplam_yaniltici_orani": "disleksi dışı hatalar",
+    "hatali_sozcuk_orani": "hatalı sözcük oranı",
 }
 
 # Demoda okutulan metinler (eğitim cümle havuzunda yok).
 DIKTELER = {
-    "Dikte 1 (2. sınıf)": (2, "Babam bana büyük bir balon aldı. Bahçede dört ördek dolaşıyor. Küçük kardeşim dün dondurma yedi."),
-    "Dikte 2 (3. sınıf)": (3, "Öğretmenimiz tahtaya uzun bir cümle yazdı. Pencerenin önünde duran kedi birden uyandı. Pazar günü ailece pikniğe gideceğiz."),
-    "Dikte 3 (4. sınıf)": (4, "Bizim mahalledeki fırından taze ekmek aldım. Minik tavşan havucunu yaprakların arasına sakladı. Nehrin kenarında dün balık tuttuk."),
+    "Dikte 1 · 2. sınıf düzeyi": (2, "Babam bana büyük bir balon aldı. Bahçede dört ördek dolaşıyor. Küçük kardeşim dün dondurma yedi."),
+    "Dikte 2 · 3. sınıf düzeyi": (3, "Öğretmenimiz tahtaya uzun bir cümle yazdı. Pencerenin önünde duran kedi birden uyandı. Pazar günü ailece pikniğe gideceğiz."),
+    "Dikte 3 · 4. sınıf düzeyi": (4, "Bizim mahalledeki fırından taze ekmek aldım. Minik tavşan havucunu yaprakların arasına sakladı. Nehrin kenarında dün balık tuttuk."),
 }
+OWN_TEXT = "Kendi metnim"
+
+CSS = """
+<style>
+.block-container {max-width: 820px; padding-top: 2.5rem;}
+h1, h2, h3 {letter-spacing: -0.01em;}
+p.hi-brand {font-family: Georgia, 'Times New Roman', serif !important; font-size: 2.4rem !important;
+            line-height: 1.1 !important; margin: 0 !important; color: #1f3a5f;}
+p.hi-sub {color: #6b665c !important; margin: .2rem 0 1.4rem 0 !important;}
+.hi-note {border-left: 3px solid #b9ae98; padding: .5rem .9rem; color: #4d483f;
+          background: #f4f0e7; font-size: .92rem; margin-bottom: 1.6rem;}
+.hi-step {font-family: Georgia, serif; font-size: 1.25rem; margin: 1.8rem 0 .4rem 0;
+          border-bottom: 1px solid #ddd6c8; padding-bottom: .3rem;}
+.hi-step span {color: #9a9180; margin-right: .5rem;}
+.hi-text {font-size: 1.25rem; line-height: 2.1rem; font-family: Georgia, serif;
+          background: #fffdf8; border: 1px solid #e6dfd1; padding: .9rem 1.1rem;}
+.hi-err {border-bottom: 2px solid #b4532a; background: #f8e4d6; padding: 0 1px;}
+.hi-gap {color: #b4532a; font-weight: 600;}
+.hi-ok  {border-bottom: 2px solid #9db5c9; background: #e8eef3; padding: 0 1px;}
+.hi-result {border: 1px solid #ddd6c8; background: #fffdf8; padding: 1rem 1.2rem; margin: .6rem 0 1rem 0;}
+.hi-result.flag {border-left: 4px solid #b4532a;}
+.hi-result.clear {border-left: 4px solid #5d7f62;}
+.hi-result .verdict {font-family: Georgia, serif; font-size: 1.2rem; margin-bottom: .3rem;}
+.hi-result .meta {color: #6b665c; font-size: .9rem;}
+.hi-legend {color: #6b665c; font-size: .85rem; margin-top: .4rem;}
+table.hi-table {width: 100%; border-collapse: collapse; font-size: .95rem;}
+table.hi-table td {padding: .25rem .4rem; border-bottom: 1px solid #ece6da;}
+table.hi-table td.n {text-align: right; width: 3rem; font-variant-numeric: tabular-nums;}
+table.hi-table tr.zero td {color: #aaa293;}
+</style>
+"""
 
 
 @st.cache_resource
@@ -61,14 +98,27 @@ def load_bundle():
     return joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
 
 
-def speak_button(text: str) -> None:
-    """Tarayıcının sesli okuma özelliği: metin ekranda görünmeden dinletilir."""
+def step(n: int, title: str) -> None:
+    st.markdown(f"<div class='hi-step'><span>{n}</span>{title}</div>", unsafe_allow_html=True)
+
+
+def speak_buttons(text: str) -> None:
+    """Tarayıcının sesli okuma özelliği; metin çocuğa gösterilmeden dinletilir."""
     components.html(
-        f"""<button onclick='oku()' style='font-size:18px;padding:8px 16px'>🔊 Metni Oku</button>
-        <script>function oku(){{speechSynthesis.cancel();
-        const s=new SpeechSynthesisUtterance({json.dumps(text)});
-        s.lang='tr-TR'; s.rate=0.7; speechSynthesis.speak(s);}}</script>""",
-        height=60,
+        f"""
+        <style>
+          button {{font: 15px system-ui, sans-serif; padding: 7px 14px; margin-right: 6px;
+                  background: #fffdf8; border: 1px solid #c9c0ae; border-radius: 3px; color: #1d1d1b;
+                  cursor: pointer;}}
+          button:hover {{background: #f1ede4;}}
+        </style>
+        <button onclick='oku(0.75)'>Sesli oku</button>
+        <button onclick='oku(0.55)'>Yavaş oku</button>
+        <button onclick='speechSynthesis.cancel()'>Durdur</button>
+        <script>function oku(r){{speechSynthesis.cancel();
+          const s=new SpeechSynthesisUtterance({json.dumps(text)});
+          s.lang='tr-TR'; s.rate=r; speechSynthesis.speak(s);}}</script>""",
+        height=48,
     )
 
 
@@ -78,21 +128,108 @@ def highlight(ops: list[dict]) -> str:
         if op["type"] == CORRECT:
             parts.append(html.escape(op["hyp"]))
             continue
-        shown = op["hyp"] if op["hyp"].strip() else "␣"
-        tip = f"{TYPE_LABELS.get(op['type'], op['type'])}: '{op['ref']}' → '{op['hyp']}'"
-        parts.append(
-            f"<span style='background:#ff6b6b;color:black;border-radius:3px' title=\"{html.escape(tip)}\">"
-            f"{html.escape(shown)}</span>"
-        )
+        tip = html.escape(f"{TYPE_LABELS.get(op['type'], op['type'])}: «{op['ref']}» → «{op['hyp']}»")
+        if not op["hyp"].strip():
+            parts.append(f"<span class='hi-gap' title=\"{tip}\">‸</span>")
+        else:
+            cls = "hi-ok" if op["type"] in CONFOUNDER_TYPES or op["type"] == "noktalama" else "hi-err"
+            parts.append(f"<span class='{cls}' title=\"{tip}\">{html.escape(op['hyp'])}</span>")
     return "".join(parts)
 
 
+def count_table(errors: list[dict], types: tuple[str, ...]) -> str:
+    counts = {t: 0 for t in types}
+    for e in errors:
+        if e["type"] in counts:
+            counts[e["type"]] += 1
+    rows = "".join(
+        f"<tr class='{'zero' if c == 0 else ''}'><td>{TYPE_LABELS[t]}</td><td class='n'>{c}</td></tr>"
+        for t, c in sorted(counts.items(), key=lambda kv: -kv[1])
+    )
+    return f"<table class='hi-table'>{rows}</table>"
+
+
+def written_input() -> str | None:
+    """Çocuğun yazdığı metni döndürür; fotoğraf yolunda öğretmen onayı yoksa None."""
+    source = st.radio("Giriş yöntemi", ["Elle yazarak", "Defter fotoğrafından"], horizontal=True,
+                      label_visibility="collapsed")
+    if source == "Elle yazarak":
+        return st.text_area(
+            "Çocuğun yazdığı metin", height=120,
+            help="Harfi harfine girin: büyük/küçük harf, kesme işareti ve boşlukları değiştirmeyin.",
+        )
+
+    models = available_models()
+    if DEFAULT_MODEL not in models:
+        st.info(f"Fotoğraftan okuma için Ollama'da `{DEFAULT_MODEL}` modeli çalışıyor olmalı "
+                "(`ollama pull gemma3:4b`). Fotoğraf bilgisayardan dışarı gönderilmez.")
+        return None
+    upload = st.file_uploader("Defter sayfasının fotoğrafı", type=["png", "jpg", "jpeg"])
+    if upload is None:
+        return None
+    image = Image.open(upload)
+    col_img, col_txt = st.columns([1, 1])
+    col_img.image(image, width="stretch")
+    key = f"ocr_{upload.file_id}"
+    if key not in st.session_state:
+        with st.spinner("Fotoğraf okunuyor…"):
+            st.session_state[key] = transcribe(image)
+    text = col_txt.text_area(
+        "Okunan metin — fotoğrafla karşılaştırıp çocuğun yazdığı gibi düzeltin", st.session_state[key], height=220,
+    )
+    confirmed = col_txt.checkbox("Metni fotoğrafla karşılaştırdım, çocuğun yazdığıyla aynı.")
+    if not confirmed:
+        st.caption("Okuma modeli çocuğun hatalarını farkında olmadan düzeltebilir ya da yeni hata ekleyebilir; "
+                   "bu yüzden analizden önce onay gerekir.")
+        return None
+    return text
+
+
+def show_result(reference: str, written: str, grade: int, model, threshold: float) -> None:
+    feats, errors = extract_features(reference, written)
+    X = pd.DataFrame([feats | {"grade": grade}], columns=FEATURE_NAMES + ["grade"])
+    risk = float(model.predict_proba(X)[0, 1])
+    flagged = risk >= threshold
+
+    verdict = "Uzman değerlendirmesine yönlendirme önerilir" if flagged else "Belirgin bir risk örüntüsü görülmedi"
+    drivers = explain(model, X)
+    why = ("Yaşıtlarına göre belirgin olan: " + ", ".join(FEATURE_LABELS[n] for n, _ in drivers) + ".") if drivers else ""
+    st.markdown(
+        f"<div class='hi-result {'flag' if flagged else 'clear'}'>"
+        f"<div class='verdict'>{verdict}</div>"
+        f"<div>{html.escape(why)}</div>"
+        f"<div class='meta'>Risk skoru {risk:.2f} · yönlendirme eşiği {threshold:.2f} · {grade}. sınıf normlarına göre</div>"
+        f"</div>",
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("**Yazılan metin üzerinde farklar**")
+    st.markdown(f"<div class='hi-text'>{highlight(align(reference, written))}</div>", unsafe_allow_html=True)
+    st.markdown(
+        "<div class='hi-legend'><span class='hi-err'>turuncu</span> disleksiyle ilişkili olabilecek hata · "
+        "<span class='hi-ok'>mavi</span> disleksi dışı hata (yazım kuralı, nokta/çengel, ünsüz benzeşmesi) · "
+        "<span class='hi-gap'>‸</span> eksik harf ya da boşluk · ayrıntı için üzerine gelin</div>",
+        unsafe_allow_html=True,
+    )
+
+    left, right = st.columns(2)
+    left.markdown("**Disleksiyle ilişkili olabilecek**")
+    left.markdown(count_table(errors, RISK_TYPES + ("diger_degistirme",)), unsafe_allow_html=True)
+    right.markdown("**Disleksi dışı kaynaklar**")
+    right.markdown(count_table(errors, CONFOUNDER_TYPES), unsafe_allow_html=True)
+
+
 def main() -> None:
-    st.set_page_config(page_title="harf-izi · Disleksi Risk Taraması", page_icon="✏️")
-    st.title("✏️ harf-izi · Disleksi Risk Taraması")
-    st.warning(
-        "Bu bir **tanı aracı değildir**. Sentetik veriyle eğitilmiş bir prototiptir; "
-        "amaç uzman değerlendirmesine yönlendirilmesi gereken çocukları belirlemeye yardımcı olmaktır."
+    st.set_page_config(page_title="harf-izi", layout="centered")
+    st.markdown(CSS, unsafe_allow_html=True)
+    st.markdown("<p class='hi-brand'>harf-izi</p>"
+                "<p class='hi-sub'>Dikte temelli okuma-yazma güçlüğü taraması · öğretmen aracı</p>",
+                unsafe_allow_html=True)
+    st.markdown(
+        "<div class='hi-note'>Bu araç <b>tanı koymaz</b>. Yazım hatalarının örüntüsüne bakarak bir çocuğun "
+        "uzman değerlendirmesine (ör. RAM) yönlendirilip yönlendirilmeyeceğine karar vermeye yardımcı olur. "
+        "Model şu an yalnızca sentetik veriyle eğitilmiş bir prototiptir.</div>",
+        unsafe_allow_html=True,
     )
 
     bundle = load_bundle()
@@ -101,68 +238,50 @@ def main() -> None:
         st.code("python scripts/generate_dataset.py\npython scripts/train_model.py", language="bash")
         return
     primary = bundle["models"][bundle["primary"]]
-    model, threshold = primary["model"], primary["threshold"]
 
-    choice = st.selectbox("Dikte metni", list(DIKTELER) + ["Kendi metnim"])
-    if choice == "Kendi metnim":
-        reference = st.text_area("Referans metin (çocuğa okunacak)", height=100)
-        default_grade = 3
+    step(1, "Dikte")
+    c1, c2 = st.columns([2, 1])
+    choice = c1.selectbox("Metin", list(DIKTELER) + [OWN_TEXT])
+    if choice == OWN_TEXT:
+        reference, default_grade = st.text_area("Çocuğa okunacak metin", height=100), 3
     else:
         default_grade, reference = DIKTELER[choice]
-    grade = st.selectbox("Çocuğun sınıfı", [2, 3, 4], index=[2, 3, 4].index(default_grade))
-
+    grade = c2.selectbox("Çocuğun sınıfı", [2, 3, 4], index=[2, 3, 4].index(default_grade),
+                         format_func=lambda g: f"{g}. sınıf")
     if reference.strip():
-        speak_button(reference)
-        with st.expander("Referans metni göster (çocuk görmesin)"):
+        speak_buttons(reference)
+        with st.expander("Metni göster (çocuğa göstermeyin)"):
             st.write(reference)
 
-    written = st.text_area(
-        "Çocuğun yazdığı metin (harfi harfine, düzeltmeden girin)", height=120,
-        help="Büyük/küçük harf, kesme işareti ve boşlukları çocuğun yazdığı gibi bırakın.",
-    )
-    if st.button("Analiz Et", type="primary"):
+    step(2, "Çocuğun yazdığı")
+    written = written_input()
+
+    step(3, "Değerlendirme")
+    if st.button("Değerlendir", type="primary"):
         if not reference.strip():
-            st.error("Referans metni girin.")
-            return
-        if len(written.strip()) < len(reference.strip()) * 0.5:
-            st.error("Metin çok kısa. Diktenin tamamını girin.")
-            return
-
-        feats, errors = extract_features(reference, written)
-        X = pd.DataFrame([feats | {"grade": grade}], columns=FEATURE_NAMES + ["grade"])
-        risk = float(model.predict_proba(X)[0, 1])
-
-        st.subheader(f"Risk skoru: %{risk * 100:.0f}")
-        st.progress(risk)
-        st.caption(f"Yönlendirme eşiği: %{threshold * 100:.0f} (doğrulama setinde duyarlılık ≥ %90 olacak şekilde seçildi)")
-        if risk >= threshold:
-            st.error("Uzman değerlendirmesine (ör. RAM) yönlendirilmesi önerilir.")
+            st.warning("Önce dikte metnini girin.")
+        elif written is None or not written.strip():
+            st.warning("Çocuğun yazdığı metni girin ya da fotoğraftan okunan metni onaylayın.")
+        elif len(written.strip()) < len(reference.strip()) * 0.5:
+            st.warning("Yazılan metin referansın yarısından kısa. Diktenin tamamını girin.")
         else:
-            st.success("Belirgin bir risk örüntüsü görülmedi.")
+            show_result(reference, written, grade, primary["model"], primary["threshold"])
 
-        st.markdown("**Yazım üzerinde hatalar** (␣: eksik harf ya da boşluk; üzerine gelince türü görünür)")
-        st.markdown(f"<p style='font-size:20px'>{highlight(align(reference, written))}</p>", unsafe_allow_html=True)
-
-        counts = pd.Series({TYPE_LABELS[t]: 0 for t in FEATURE_TYPES})
-        for e in errors:
-            counts[TYPE_LABELS[e["type"]]] += 1
-        st.markdown("**Hata türleri**")
-        st.bar_chart(counts[counts > 0] if counts.sum() else counts, horizontal=True)
-
-        top = explain(model, X)
-        if top:
-            st.markdown("**Skoru en çok yükselten etkenler** (yaşıtlarına göre): " + ", ".join(FEATURE_LABELS[n] for n, _ in top))
-
-    with st.expander("Model performansı (yalnızca sentetik veride)"):
+    with st.expander("Yöntem ve sınırlılıklar"):
+        st.markdown(
+            "- Yazılan metin referansla karakter düzeyinde hizalanır (Damerau-Levenshtein) ve her fark bir hata "
+            "türüne ayrılır.\n"
+            "- Hata oranları, aynı sınıftaki tipik çocukların dağılımına göre standartlaştırılır.\n"
+            "- Lojistik regresyon bir risk skoru üretir; eşik, sentetik doğrulama setinde riskli çocukların en az "
+            "%90'ını yakalayacak şekilde seçilmiştir. Bu yüzden yanlış alarm oranı yüksektir.\n"
+            "- Defter fotoğrafları yerel bir modelle (Gemma 3, Ollama) okunur; fotoğraf bilgisayardan çıkmaz."
+        )
         if METRICS_PATH.exists():
-            metrics = json.loads(METRICS_PATH.read_text(encoding="utf-8"))
-            rows = [
-                {"Model": m, "Set": s, "Duyarlılık": v["duyarlilik"], "Özgüllük": v["ozgulluk"],
-                 "PPV": v["ppv"], "F1": v["f1"], "ROC-AUC": v["roc_auc"]}
-                for m, sets in metrics.items() for s, v in sets.items()
-            ]
+            m = json.loads(METRICS_PATH.read_text(encoding="utf-8"))[bundle["primary"]]
+            rows = [{"Set": s, "Duyarlılık": v["duyarlilik"], "Özgüllük": v["ozgulluk"], "PPV": v["ppv"],
+                     "ROC-AUC": v["roc_auc"]} for s, v in m.items()]
+            st.caption("Sentetik veri sonuçları — gerçek çocuklardaki başarıyı göstermez.")
             st.dataframe(pd.DataFrame(rows).round(3), hide_index=True)
-        st.caption("Bu değerler gerçek çocuklardaki başarıyı göstermez.")
 
 
 if __name__ == "__main__":

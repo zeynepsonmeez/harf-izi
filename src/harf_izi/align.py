@@ -158,6 +158,11 @@ def align(reference: str, written: str) -> list[dict]:
     return ops
 
 
+def edit_distance(a: str, b: str) -> int:
+    """Damerau-Levenshtein (OSA) uzaklığı; büyük/küçük harf duyarlı."""
+    return _distance_table(a, b, max(len(a), len(b)))[len(a)][len(b)]
+
+
 def extract_errors(reference: str, written: str) -> list[dict]:
     """Yalnızca hataları döndürür (doğru eşleşmeler hariç)."""
     return [op for op in align(reference, written) if op["type"] != CORRECT]
