@@ -7,3 +7,4 @@ __pycache__/
 
 # Üretilen veri git'e girmez; `python scripts/generate_dataset.py` ile yeniden üretilir.
 data/generated/
+models/

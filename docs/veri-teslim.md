@@ -1,4 +1,4 @@
-# Veri teslimi: 1. kişi (veri) → 2. kişi (model)
+# Veri teslimi: veri → model
 
 ## Veriyi üret
 
@@ -43,7 +43,7 @@ Yanıltıcı: `unsuz_benzesmesi`, `g_yumusak`, `aksan_kaybi`, `yazim_kurali`
 
 Kurallar ve harf grupları: `src/harf_izi/turkish.py`, `src/harf_izi/error_ops.py`. Hizalama kodu aynı tanımları kullanırsa sınıflandırma tutarlı olur. Bilinen belirsizlik: `ğ` atlaması hem `harf_atlama` hem `g_yumusak` gibi görünür; üreteç bunu `g_yumusak` olarak etiketler.
 
-## 2. kişi için öneriler
+## Model tarafı için öneriler
 
 1. **Önce hata çıkarım motorunu değerlendir:** Hizalamayla bulduğun hataları `errors` ile karşılaştır (tür bazında kesinlik/duyarlılık). Model sonuçlarından önce bunu raporlamak güvenilirliği artırır.
 2. **Sızıntıya dikkat:** Özellikleri yalnızca `reference`, `written` ve `grade`'den çıkar.
