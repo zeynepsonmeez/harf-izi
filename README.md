@@ -30,11 +30,16 @@ Yanıltıcı hatalar hem tipik hem riskli çocuklarda üretilir; böylece model 
 ## Kurulum ve kullanım
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt
 python scripts/check_sentences.py      # cümle havuzunu kontrol et
 python scripts/generate_dataset.py     # data/generated/ altına train/val/test üret
+python scripts/evaluate_extraction.py  # hata çıkarım motorunu değerlendir -> reports/hata_cikarimi.md
+python scripts/train_model.py          # modelleri eğit -> models/ana.joblib, reports/metrikler_ana.md
+streamlit run app/app.py               # arayüz
 pytest                                 # testleri çalıştır
 ```
+
+Arayüz arkadaşımızın ilk prototipinden (sesli okuma, hata vurgulama, katkı açıklaması) uyarlanmıştır.
 
 ## Veri formatı
 

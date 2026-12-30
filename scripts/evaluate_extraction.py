@@ -51,7 +51,7 @@ def main() -> None:
 
     out = ROOT / "reports" / "hata_cikarimi.md"
     out.parent.mkdir(exist_ok=True)
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
 
 

@@ -75,7 +75,7 @@ def main() -> None:
                 f"| {model_name} | {s} | {m['duyarlilik']:.3f} | {m['ozgulluk']:.3f} | {m['ppv']:.3f} | "
                 f"{m['f1']:.3f} | {m['roc_auc']:.3f} | {m['pr_auc']:.3f} | {k['tn']}/{k['fp']}/{k['fn']}/{k['tp']} |"
             )
-    (reports / f"metrikler_{args.tag}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (reports / f"metrikler_{args.tag}.md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print("\n".join(lines))
 
 
