@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Üretilen veri git'e girmez; `python scripts/generate_dataset.py` ile yeniden üretilir.
+data/generated/
