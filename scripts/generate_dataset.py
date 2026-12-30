@@ -48,13 +48,14 @@ def main() -> None:
     splits = split_sentences(load_sentences(args.sentences), cfg["splits"], rng)
     args.out.mkdir(parents=True, exist_ok=True)
 
+    # (çıktı adı, cümle havuzu, örnek sayısı, riskli oranı); ek test setleri test cümlelerini kullanır.
+    jobs = [(n, splits[n], cfg["dictations_per_split"][n], cfg["risk_ratio"][n]) for n in SPLITS]
+    for name, spec in cfg.get("extra_test_sets", {}).get("setler", {}).items():
+        jobs.append((name, splits["test"], spec["n"], spec["risk_ratio"]))
+
     summary = {}
-    for name in SPLITS:
-        samples = list(
-            generate_split(
-                name, splits[name], cfg["dictations_per_split"][name], cfg["risk_ratio"][name], cfg, rng
-            )
-        )
+    for name, pools, n, risk_ratio in jobs:
+        samples = list(generate_split(name, pools, n, risk_ratio, cfg, rng))
         with open(args.out / f"{name}.jsonl", "w", encoding="utf-8", newline="\n") as f:
             for s in samples:
                 f.write(json.dumps(s, ensure_ascii=False) + "\n")
@@ -72,7 +73,7 @@ def main() -> None:
         summary[name] = {
             "ornek": len(samples),
             "etiket": dict(by_label),
-            "cumle": {g: len(rows) for g, rows in splits[name].items()},
+            "cumle": {g: len(rows) for g, rows in pools.items()},
             "ortalama_risk_hatasi": mean_risk,
             "hata_turleri": dict(types.most_common()),
         }

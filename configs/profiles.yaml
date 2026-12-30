@@ -1,7 +1,10 @@
 # Sentetik veri üreteci yapılandırması.
 #
-# ⚠️ Aşağıdaki sayıların tamamı İLK SÜRÜM VARSAYIMLARIDIR. Her biri literatür veya uzman
-# görüşüyle güncellenmeli; güncellenen parametrenin `kaynak` alanı doldurulmalıdır.
+# Her parametre grubunda iki alan var:
+#   dayanak:       Parametrenin YÖNÜNÜ / VARLIĞINI destekleyen kaynaklar (docs/kaynaklar.md'deki K numaraları).
+#   sayisal_deger: Sayının kendisinin nereden geldiği. Literatürde fırsat başına hata olasılığı veren
+#                  Türkçe bir çalışma bulunamadı; bu yüzden sayılar şimdilik VARSAYIMDIR ve uzman
+#                  kalibrasyonu ya da gerçek veriyle güncellenmelidir.
 # Oranlar "fırsat başına olasılık"tır (ör. unlu_karismasi: her ünlünün karıştırılma olasılığı).
 
 seed: 42
@@ -21,7 +24,17 @@ dictations_per_split:
 risk_ratio:                          # her bölümde riskli dikte oranı
   train: 0.5                         # eğitim için dengeli
   val: 0.5
-  test: 0.5                          # gerçek yaygınlık daha düşüktür; ayrıca düşük oranlı test seti üretilebilir
+  test: 0.5
+
+# Gerçek yaygınlığa yakın ek test setleri. Test cümlelerinden üretilir; PPV gibi
+# yaygınlığa bağlı metrikleri gerçekçi koşulda ölçmek için kullanılır.
+extra_test_sets:
+  dayanak: [K10]                     # disleksi ~%2-10, ÖÖG ~%5-15 tahminleri
+  sayisal_deger: "Aralığın ortası seçildi (%10)."
+  setler:
+    test_gercekci:
+      n: 1000
+      risk_ratio: 0.10
 
 # Profillerin ne kadar örtüştüğü: 0 = riskli çarpanlar tam uygulanır, 1 = riskli ve tipik aynı dağılım.
 # Zorluk testleri için artırın (ör. --overlap 0.5).
@@ -32,7 +45,18 @@ child_variability_sigma: 0.5
 
 # Tipik gelişim gösteren 3. sınıf öğrencisi için temel oranlar.
 base_rates:
-  kaynak: TODO
+  dayanak:
+    harf_atlama: [K8, K9]            # harf eksikliği tipik ve ÖÖG yazımında görülen temel hata türü
+    harf_ekleme: [K8, K9]            # harf fazlalığı / mükerrer yazma
+    yer_degistirme: [K2, K8]
+    unlu_karismasi: [K2]
+    gorsel_karisma: [K4, K5]         # tipik çocuklarda da yaygın -> tipik oran sıfır olamaz
+    bitisik_ayri: [K8, K9]           # binişiklik, harfler/sözcükler arası uygunsuz boşluk
+    unsuz_benzesmesi: []             # doğrudan kaynak bulunamadı
+    g_yumusak: [K3]                  # Ğ yazım doğruluğunu düşürüyor (okumayı etkilemeden)
+    aksan_kaybi: []                  # yöntemsel varsayım (elle giriş hatası)
+    yazim_kurali: [K11]
+  sayisal_deger: "VARSAYIM — uzman kalibrasyonu gerekli."
   oranlar:
     harf_atlama: 0.006
     harf_ekleme: 0.003
@@ -45,15 +69,20 @@ base_rates:
     aksan_kaybi: 0.003
     yazim_kurali: 0.050
 
-# Sınıf düzeyine göre tüm oranların çarpanı (küçük sınıflar daha çok hata yapar).
+# Sınıf düzeyine göre oran çarpanı (küçük sınıflar daha çok hata yapar).
 grade_multiplier:
-  kaynak: TODO
-  2: 1.8
-  3: 1.0
-  4: 0.6
+  dayanak: [K4, K6, K11]             # okuma-yazma becerisi arttıkça hatalar (özellikle ters çevirme) azalır
+  sayisal_deger: "VARSAYIM — uzman kalibrasyonu gerekli."
+  carpanlar:
+    2: 1.8
+    3: 1.0
+    4: 0.6
+  # Sınıfla azalmayan türler: 4. sınıfta bile imla/noktalama hataları baskın kalıyor (K11).
+  sinifla_azalmayan: [yazim_kurali]
 
 risk:
-  kaynak: TODO
+  dayanak: [K1, K2, K7, K8]          # disleksi alt tipleri heterojen; ünlü, harf karışması, ekleme/eksiltme öne çıkıyor
+  sayisal_deger: "VARSAYIM — uzman kalibrasyonu gerekli."
   # Riskli her çocukta 1-3 "odak" hata türü seçilir; odak türlerde oran belirgin artar.
   # Böylece riskli çocuklar tek tip değil, farklı örüntüler gösterir.
   focal_types: [harf_atlama, harf_ekleme, yer_degistirme, unlu_karismasi, gorsel_karisma, bitisik_ayri]
@@ -64,13 +93,15 @@ risk:
 # Etiketten bağımsız, hem tipik hem riskli çocuklarda görülebilen durumlar.
 confounders:
   iki_dilli_veya_agiz:               # ana dili Türkçe olmayan ya da bölgesel söyleyiş etkisi
-    kaynak: TODO
+    dayanak: []                      # doğrudan kaynak bulunamadı; adillik riski olarak eklendi
+    sayisal_deger: "VARSAYIM"
     prob: 0.15
     multipliers:
       unsuz_benzesmesi: 5.0
       unlu_karismasi: 2.0
   transkripsiyon_hatasi:             # metni dijitale geçiren kişinin nokta/çengel atlaması
-    kaynak: TODO
+    dayanak: []                      # yöntemsel varsayım
+    sayisal_deger: "VARSAYIM"
     prob: 0.30
     multipliers:
       aksan_kaybi: 8.0

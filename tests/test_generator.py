@@ -62,6 +62,15 @@ def test_risky_children_make_more_risk_errors(cfg):
     assert mean_risk_errors("riskli") > 2 * mean_risk_errors("tipik")
 
 
+def test_grade_multiplier_skips_flat_types(cfg):
+    cfg["child_variability_sigma"] = 0.0
+    cfg["confounders"] = {}
+    g2 = sample_child(cfg, 2, "tipik", random.Random(0))
+    g4 = sample_child(cfg, 4, "tipik", random.Random(0))
+    assert g2.rates["yazim_kurali"] == pytest.approx(g4.rates["yazim_kurali"])
+    assert g2.rates["harf_atlama"] > g4.rates["harf_atlama"]
+
+
 def test_full_overlap_removes_risk_multipliers(cfg):
     cfg["overlap"] = 1.0
     cfg["child_variability_sigma"] = 0.0

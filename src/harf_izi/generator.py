@@ -23,9 +23,9 @@ def validate_config(cfg: dict) -> None:
     unknown = set(cfg["base_rates"]["oranlar"]) ^ set(ERROR_TYPES)
     if unknown:
         raise ValueError(f"base_rates hata türleriyle uyuşmuyor: {sorted(unknown)}")
-    for t in cfg["risk"]["focal_types"]:
+    for t in cfg["risk"]["focal_types"] + cfg["grade_multiplier"].get("sinifla_azalmayan", []):
         if t not in ERROR_TYPES:
-            raise ValueError(f"Bilinmeyen odak hata türü: {t}")
+            raise ValueError(f"Bilinmeyen hata türü: {t}")
     for name, c in cfg["confounders"].items():
         for t in c["multipliers"]:
             if t not in ERROR_TYPES:
@@ -36,8 +36,12 @@ def sample_child(cfg: dict, grade: int, label: str, rng: random.Random) -> Child
     if label not in LABELS:
         raise ValueError(f"Bilinmeyen etiket: {label}")
     base = cfg["base_rates"]["oranlar"]
-    level = cfg["grade_multiplier"][grade] * rng.lognormvariate(0, cfg["child_variability_sigma"])
-    rates = {t: base[t] * level for t in ERROR_TYPES}
+    gm = cfg["grade_multiplier"]
+    child_level = rng.lognormvariate(0, cfg["child_variability_sigma"])
+    flat = set(gm.get("sinifla_azalmayan", []))
+    rates = {
+        t: base[t] * child_level * (1.0 if t in flat else gm["carpanlar"][grade]) for t in ERROR_TYPES
+    }
 
     focal: list[str] = []
     if label == "riskli":
