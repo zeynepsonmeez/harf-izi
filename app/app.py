@@ -64,33 +64,77 @@ OWN_TEXT = "Kendi metnim"
 
 CSS = """
 <style>
-.block-container {max-width: 820px; padding-top: 2.5rem;}
+.block-container {max-width: 840px; padding-top: 2rem;}
 h1, h2, h3 {letter-spacing: -0.01em;}
-p.hi-brand {font-family: Georgia, 'Times New Roman', serif !important; font-size: 2.4rem !important;
-            line-height: 1.1 !important; margin: 0 !important; color: #1f3a5f;}
-p.hi-sub {color: #6b665c !important; margin: .2rem 0 1.4rem 0 !important;}
-.hi-note {border-left: 3px solid #b9ae98; padding: .5rem .9rem; color: #4d483f;
-          background: #f4f0e7; font-size: .92rem; margin-bottom: 1.6rem;}
-.hi-step {font-family: Georgia, serif; font-size: 1.25rem; margin: 1.8rem 0 .4rem 0;
-          border-bottom: 1px solid #ddd6c8; padding-bottom: .3rem;}
-.hi-step span {color: #9a9180; margin-right: .5rem;}
-.hi-text {font-size: 1.25rem; line-height: 2.1rem; font-family: Georgia, serif;
-          background: #fffdf8; border: 1px solid #e6dfd1; padding: .9rem 1.1rem;}
-.hi-err {border-bottom: 2px solid #b4532a; background: #f8e4d6; padding: 0 1px;}
-.hi-gap {color: #b4532a; font-weight: 600;}
-.hi-ok  {border-bottom: 2px solid #9db5c9; background: #e8eef3; padding: 0 1px;}
-.hi-result {border: 1px solid #ddd6c8; background: #fffdf8; padding: 1rem 1.2rem; margin: .6rem 0 1rem 0;}
-.hi-result.flag {border-left: 4px solid #b4532a;}
-.hi-result.clear {border-left: 4px solid #5d7f62;}
-.hi-result .verdict {font-family: Georgia, serif; font-size: 1.2rem; margin-bottom: .3rem;}
-.hi-result .meta {color: #6b665c; font-size: .9rem;}
-.hi-legend {color: #6b665c; font-size: .85rem; margin-top: .4rem;}
+
+/* Üst bant: lacivert defter kapağı, ince çizgilerle */
+.hi-header {background: #1f3a5f; color: #fdf9ef; padding: 1.3rem 1.6rem 1.1rem 1.6rem;
+            border-radius: 6px; margin-bottom: 1.2rem; position: relative; overflow: hidden;
+            background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 22px);}
+.hi-header::after {content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+                   background: linear-gradient(90deg, #e0a339 0 33%, #4f8a7b 33% 66%, #c0613a 66% 100%);}
+p.hi-brand {font-family: Georgia, 'Times New Roman', serif !important; font-size: 2.3rem !important;
+            line-height: 1.1 !important; margin: 0 !important; color: #fdf9ef !important;}
+p.hi-sub {color: #c9d6e6 !important; margin: .25rem 0 0 0 !important;}
+
+/* Yapışkan not */
+.hi-note {background: #fff3c4; border: 1px solid #ecd78a; border-left: 4px solid #e0a339;
+          padding: .6rem .95rem; color: #5a4a1c; font-size: .92rem; margin-bottom: 1.4rem; border-radius: 3px;}
+
+/* Adım başlıkları: renkli numara */
+.hi-step {font-family: Georgia, serif; font-size: 1.3rem; margin: 1.9rem 0 .5rem 0;
+          border-bottom: 2px solid var(--c); padding-bottom: .35rem; display: flex; align-items: center;}
+.hi-step span {background: var(--c); color: #fff; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+               display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;
+               margin-right: .6rem; font-family: system-ui, sans-serif;}
+
+/* Yazılan metin: defter sayfası */
+.hi-text, .hi-text * {line-height: 2.2rem !important;}
+.hi-text {font-size: 1.25rem; font-family: Georgia, serif; color: #23344d;
+          background-color: #fffdf6; border: 1px solid #e6dfd1; border-radius: 3px;
+          padding: .55rem 1.1rem .55rem 2.6rem; position: relative;
+          background-image: repeating-linear-gradient(180deg, transparent 0 calc(2.2rem - 1px), #c8d8ea calc(2.2rem - 1px) 2.2rem);
+          background-position: 0 .55rem;}
+.hi-text::before {content: ""; position: absolute; top: 0; bottom: 0; left: 1.7rem; width: 2px; background: #eaa0a0;}
+.hi-err {border-bottom: 2px solid #c0613a; background: #fbe1d3; padding: 0 2px; border-radius: 2px;}
+.hi-gap {color: #c0613a; font-weight: 700;}
+.hi-ok  {border-bottom: 2px solid #5b86b0; background: #e1ecf7; padding: 0 2px; border-radius: 2px;}
+
+/* Sonuç kartı */
+.hi-result {border: 1px solid #ddd6c8; padding: 1rem 1.2rem; margin: .6rem 0 1.2rem 0; border-radius: 4px;}
+.hi-result.flag {background: #fcefe7; border-left: 5px solid #c0613a;}
+.hi-result.clear {background: #ecf4ee; border-left: 5px solid #4f8a7b;}
+.hi-result .verdict {font-family: Georgia, serif; font-size: 1.25rem; margin-bottom: .35rem;}
+.hi-result.flag .verdict {color: #8f3f1f;}
+.hi-result.clear .verdict {color: #2f5f52;}
+.hi-result .meta {color: #6b665c; font-size: .88rem; margin-top: .5rem;}
+.hi-meter {position: relative; height: 12px; border-radius: 6px; margin: .8rem 0 .2rem 0;
+           background: linear-gradient(90deg, #8cc0a5 0%, #e9cf7c 50%, #df8a63 100%);}
+.hi-meter .tick {position: absolute; top: -4px; width: 2px; height: 20px; background: #1d1d1b;}
+.hi-meter .dot {position: absolute; top: -5px; width: 22px; height: 22px; border-radius: 50%;
+                background: #fff; border: 3px solid #1f3a5f; transform: translateX(-50%);}
+.hi-meter-labels {display: flex; justify-content: space-between; font-size: .78rem; color: #7a7366;}
+
+.hi-legend {color: #6b665c; font-size: .85rem; margin-top: .5rem;}
+.hi-group {font-weight: 600; margin: .9rem 0 .3rem 0; display: flex; align-items: center;}
+.hi-group i {width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: .45rem;}
 table.hi-table {width: 100%; border-collapse: collapse; font-size: .95rem;}
-table.hi-table td {padding: .25rem .4rem; border-bottom: 1px solid #ece6da;}
-table.hi-table td.n {text-align: right; width: 3rem; font-variant-numeric: tabular-nums;}
-table.hi-table tr.zero td {color: #aaa293;}
+table.hi-table td {padding: .3rem .4rem; border-bottom: 1px solid #ece6da;}
+table.hi-table td.n {text-align: right; width: 3rem;}
+table.hi-table td.n b {display: inline-block; min-width: 1.6rem; text-align: center; border-radius: 10px;
+                       padding: 0 .4rem; color: #fff; font-variant-numeric: tabular-nums;}
+table.hi-table.risk td.n b {background: #c0613a;}
+table.hi-table.conf td.n b {background: #5b86b0;}
+table.hi-table tr.zero td {color: #b3ab9c;}
+table.hi-table tr.zero td.n b {background: transparent; color: #b3ab9c;}
+
+/* Birincil düğme */
+.stButton button[kind="primary"] {background: #c0613a; border-color: #c0613a;}
+.stButton button[kind="primary"]:hover {background: #a8522f; border-color: #a8522f;}
 </style>
 """
+
+STEP_COLORS = {1: "#1f3a5f", 2: "#4f8a7b", 3: "#c0613a"}
 
 
 @st.cache_resource
@@ -99,7 +143,8 @@ def load_bundle():
 
 
 def step(n: int, title: str) -> None:
-    st.markdown(f"<div class='hi-step'><span>{n}</span>{title}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='hi-step' style='--c:{STEP_COLORS[n]}'><span>{n}</span>{title}</div>",
+                unsafe_allow_html=True)
 
 
 def speak_buttons(text: str) -> None:
@@ -108,13 +153,14 @@ def speak_buttons(text: str) -> None:
         f"""
         <style>
           button {{font: 15px system-ui, sans-serif; padding: 7px 14px; margin-right: 6px;
-                  background: #fffdf8; border: 1px solid #c9c0ae; border-radius: 3px; color: #1d1d1b;
+                  background: #e6f0ec; border: 1px solid #a9c9bd; border-radius: 3px; color: #2f5f52;
                   cursor: pointer;}}
-          button:hover {{background: #f1ede4;}}
+          button:hover {{background: #d5e7df;}}
+          button.stop {{background: #fffdf8; border-color: #c9c0ae; color: #6b665c;}}
         </style>
         <button onclick='oku(0.75)'>Sesli oku</button>
         <button onclick='oku(0.55)'>Yavaş oku</button>
-        <button onclick='speechSynthesis.cancel()'>Durdur</button>
+        <button class='stop' onclick='speechSynthesis.cancel()'>Durdur</button>
         <script>function oku(r){{speechSynthesis.cancel();
           const s=new SpeechSynthesisUtterance({json.dumps(text)});
           s.lang='tr-TR'; s.rate=r; speechSynthesis.speak(s);}}</script>""",
@@ -137,16 +183,25 @@ def highlight(ops: list[dict]) -> str:
     return "".join(parts)
 
 
-def count_table(errors: list[dict], types: tuple[str, ...]) -> str:
+def count_table(errors: list[dict], types: tuple[str, ...], kind: str) -> str:
     counts = {t: 0 for t in types}
     for e in errors:
         if e["type"] in counts:
             counts[e["type"]] += 1
     rows = "".join(
-        f"<tr class='{'zero' if c == 0 else ''}'><td>{TYPE_LABELS[t]}</td><td class='n'>{c}</td></tr>"
+        f"<tr class='{'zero' if c == 0 else ''}'><td>{TYPE_LABELS[t]}</td><td class='n'><b>{c}</b></td></tr>"
         for t, c in sorted(counts.items(), key=lambda kv: -kv[1])
     )
-    return f"<table class='hi-table'>{rows}</table>"
+    return f"<table class='hi-table {kind}'>{rows}</table>"
+
+
+def meter(risk: float, threshold: float) -> str:
+    """Risk skoru çubuğu: renk geçişi, eşik çizgisi ve çocuğun konumu."""
+    return (
+        f"<div class='hi-meter'><div class='tick' style='left:{threshold * 100:.1f}%'></div>"
+        f"<div class='dot' style='left:{risk * 100:.1f}%'></div></div>"
+        f"<div class='hi-meter-labels'><span>düşük</span><span>eşik {threshold:.2f}</span><span>yüksek</span></div>"
+    )
 
 
 def written_input() -> str | None:
@@ -198,6 +253,7 @@ def show_result(reference: str, written: str, grade: int, model, threshold: floa
         f"<div class='hi-result {'flag' if flagged else 'clear'}'>"
         f"<div class='verdict'>{verdict}</div>"
         f"<div>{html.escape(why)}</div>"
+        f"{meter(risk, threshold)}"
         f"<div class='meta'>Risk skoru {risk:.2f} · yönlendirme eşiği {threshold:.2f} · {grade}. sınıf normlarına göre</div>"
         f"</div>",
         unsafe_allow_html=True,
@@ -213,17 +269,17 @@ def show_result(reference: str, written: str, grade: int, model, threshold: floa
     )
 
     left, right = st.columns(2)
-    left.markdown("**Disleksiyle ilişkili olabilecek**")
-    left.markdown(count_table(errors, RISK_TYPES + ("diger_degistirme",)), unsafe_allow_html=True)
-    right.markdown("**Disleksi dışı kaynaklar**")
-    right.markdown(count_table(errors, CONFOUNDER_TYPES), unsafe_allow_html=True)
+    left.markdown("<div class='hi-group'><i style='background:#c0613a'></i>Disleksiyle ilişkili olabilecek</div>"
+                  + count_table(errors, RISK_TYPES + ("diger_degistirme",), "risk"), unsafe_allow_html=True)
+    right.markdown("<div class='hi-group'><i style='background:#5b86b0'></i>Disleksi dışı kaynaklar</div>"
+                   + count_table(errors, CONFOUNDER_TYPES, "conf"), unsafe_allow_html=True)
 
 
 def main() -> None:
     st.set_page_config(page_title="harf-izi", layout="centered")
     st.markdown(CSS, unsafe_allow_html=True)
-    st.markdown("<p class='hi-brand'>harf-izi</p>"
-                "<p class='hi-sub'>Dikte temelli okuma-yazma güçlüğü taraması · öğretmen aracı</p>",
+    st.markdown("<div class='hi-header'><p class='hi-brand'>harf-izi</p>"
+                "<p class='hi-sub'>Dikte temelli okuma-yazma güçlüğü taraması · öğretmen aracı</p></div>",
                 unsafe_allow_html=True)
     st.markdown(
         "<div class='hi-note'>Bu araç <b>tanı koymaz</b>. Yazım hatalarının örüntüsüne bakarak bir çocuğun "
