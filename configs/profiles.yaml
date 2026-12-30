@@ -1,0 +1,76 @@
+# Sentetik veri üreteci yapılandırması.
+#
+# ⚠️ Aşağıdaki sayıların tamamı İLK SÜRÜM VARSAYIMLARIDIR. Her biri literatür veya uzman
+# görüşüyle güncellenmeli; güncellenen parametrenin `kaynak` alanı doldurulmalıdır.
+# Oranlar "fırsat başına olasılık"tır (ör. unlu_karismasi: her ünlünün karıştırılma olasılığı).
+
+seed: 42
+
+sentences_per_dictation: [4, 6]      # bir dikte kaç cümleden oluşur (min, max)
+
+splits:                              # cümle bazlı bölme oranları
+  train: 0.70
+  val: 0.15
+  test: 0.15
+
+dictations_per_split:
+  train: 2000
+  val: 400
+  test: 400
+
+risk_ratio:                          # her bölümde riskli dikte oranı
+  train: 0.5                         # eğitim için dengeli
+  val: 0.5
+  test: 0.5                          # gerçek yaygınlık daha düşüktür; ayrıca düşük oranlı test seti üretilebilir
+
+# Profillerin ne kadar örtüştüğü: 0 = riskli çarpanlar tam uygulanır, 1 = riskli ve tipik aynı dağılım.
+# Zorluk testleri için artırın (ör. --overlap 0.5).
+overlap: 0.0
+
+# Çocuktan çocuğa genel hata düzeyi değişkenliği (lognormal sigma).
+child_variability_sigma: 0.5
+
+# Tipik gelişim gösteren 3. sınıf öğrencisi için temel oranlar.
+base_rates:
+  kaynak: TODO
+  oranlar:
+    harf_atlama: 0.006
+    harf_ekleme: 0.003
+    yer_degistirme: 0.002
+    unlu_karismasi: 0.004
+    gorsel_karisma: 0.008
+    bitisik_ayri: 0.010
+    unsuz_benzesmesi: 0.004
+    g_yumusak: 0.060
+    aksan_kaybi: 0.003
+    yazim_kurali: 0.050
+
+# Sınıf düzeyine göre tüm oranların çarpanı (küçük sınıflar daha çok hata yapar).
+grade_multiplier:
+  kaynak: TODO
+  2: 1.8
+  3: 1.0
+  4: 0.6
+
+risk:
+  kaynak: TODO
+  # Riskli her çocukta 1-3 "odak" hata türü seçilir; odak türlerde oran belirgin artar.
+  # Böylece riskli çocuklar tek tip değil, farklı örüntüler gösterir.
+  focal_types: [harf_atlama, harf_ekleme, yer_degistirme, unlu_karismasi, gorsel_karisma, bitisik_ayri]
+  focal_count: [1, 3]
+  focal_multiplier: [3.0, 6.0]       # odak türler için çarpan aralığı (düzgün dağılım)
+  other_multiplier: 1.5              # odak olmayan risk türleri için çarpan
+
+# Etiketten bağımsız, hem tipik hem riskli çocuklarda görülebilen durumlar.
+confounders:
+  iki_dilli_veya_agiz:               # ana dili Türkçe olmayan ya da bölgesel söyleyiş etkisi
+    kaynak: TODO
+    prob: 0.15
+    multipliers:
+      unsuz_benzesmesi: 5.0
+      unlu_karismasi: 2.0
+  transkripsiyon_hatasi:             # metni dijitale geçiren kişinin nokta/çengel atlaması
+    kaynak: TODO
+    prob: 0.30
+    multipliers:
+      aksan_kaybi: 8.0
