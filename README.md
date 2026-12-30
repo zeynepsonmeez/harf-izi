@@ -6,18 +6,19 @@ Türkçe dikte metinlerindeki hata örüntülerinden **disleksi riski taraması*
 
 ## Nasıl çalışır?
 
-1. **Girdi:** Çocuğa okunan referans metin + çocuğun yazdığı metin (prototipte elle dijital giriş; el yazısı tanıma kapsam dışı).
+1. **Girdi:** Çocuğa okunan referans metin + çocuğun yazdığı metin. Yazılan metin elle girilir ya da defter fotoğrafından okunur; fotoğraftan okunan metin öğretmen tarafından onaylanmadan analiz yapılmaz.
 2. **Hata çıkarımı:** İki metin karakter düzeyinde hizalanır, farklar hata türlerine ayrılır.
-3. **Özellikler:** Hata türlerinin oranları, sınıf düzeyine göre standartlaştırılır.
+3. **Özellikler:** Hata türlerinin oranları, aynı sınıf düzeyindeki tipik çocuklara göre standartlaştırılır.
 4. **Model:** Lojistik regresyon ve random forest; çıktı bir risk skoru ve skoru etkileyen hata türleridir.
 
-## Ekip ve sorumluluklar
+## Proje bileşenleri
 
-| Kişi | Alan | Klasörler |
+| Bileşen | İçerik | Klasörler |
 |---|---|---|
-| 1 | Veri: dikte cümleleri, sentetik hata üreteci, eğitim/test ayrımı | `data/sentences/`, `configs/`, `src/harf_izi/` (turkish, error_ops, generator, split) |
-| 2 | Model: hizalama, özellik çıkarımı, eğitim ve değerlendirme | `src/harf_izi/` (model tarafı) |
-| 3 | Arayüz ve sunum: Streamlit ekranı, rapor, literatür | `app/`, `docs/` |
+| Veri | Dikte cümleleri, sentetik hata üreteci, eğitim/test ayrımı | `data/sentences/`, `configs/`, `src/harf_izi/` (turkish, error_ops, generator, split, sentences) |
+| Model | Hizalama, özellik çıkarımı, eğitim ve değerlendirme | `src/harf_izi/` (align, features, model), `scripts/` |
+| Görüntü işleme | Defter fotoğrafının ön işlenmesi ve yerel model (Gemma 3, Ollama) ile metne çevrilmesi | `src/harf_izi/ocr.py` |
+| Arayüz ve sunum | Streamlit ekranı, rapor, literatür | `app/`, `docs/` |
 
 ## Hata türleri
 
@@ -30,11 +31,16 @@ Yanıltıcı hatalar hem tipik hem riskli çocuklarda üretilir; böylece model 
 ## Kurulum ve kullanım
 
 ```bash
-pip install -e ".[dev]"
+pip install -r requirements.txt
 python scripts/check_sentences.py      # cümle havuzunu kontrol et
 python scripts/generate_dataset.py     # data/generated/ altına train/val/test üret
+python scripts/evaluate_extraction.py  # hata çıkarım motorunu değerlendir -> reports/hata_cikarimi.md
+python scripts/train_model.py          # modelleri eğit -> models/ana.joblib, reports/metrikler_ana.md
+streamlit run app/app.py               # arayüz
 pytest                                 # testleri çalıştır
 ```
+
+Arayüz arkadaşımızın ilk prototipinden (sesli okuma, hata vurgulama, katkı açıklaması) uyarlanmıştır.
 
 ## Veri formatı
 
@@ -49,10 +55,10 @@ pytest                                 # testleri çalıştır
  "sentence_ids": ["g3_039"], "meta": {"focal_types": ["gorsel_karisma"], "confounders": []}}
 ```
 
-- `errors` üretecin eklediği hataların **doğru cevap anahtarıdır**; 2. kişi hizalama koduyla bulduğu hataları bununla karşılaştırarak hata çıkarım motorunu değerlendirir. Model **eğitiminde kullanılmaz**.
+- `errors` üretecin eklediği hataların **doğru cevap anahtarıdır**; hizalama koduyla bulunan hatalar bununla karşılaştırılarak hata çıkarım motoru değerlendirilir. Model **eğitiminde kullanılmaz**.
 - `pos` referans metindeki karakter konumudur; `ref == ""` araya eklemedir.
 
-Ayrıntılar ve 2. kişiye öneriler: [docs/veri-teslim.md](docs/veri-teslim.md)
+Ayrıntılar ve model tarafı için öneriler: [docs/veri-teslim.md](docs/veri-teslim.md)
 
 ## Sınırlılıklar
 

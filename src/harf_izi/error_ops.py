@@ -62,7 +62,7 @@ def _low(ref: str, i: int) -> str:
     return tr_lower(ref[i])
 
 
-def _next_word(ref: str, i: int) -> str:
+def next_word(ref: str, i: int) -> str:
     """``i`` konumundaki boşluktan sonra gelen sözcük (noktalama olmadan, küçük harf)."""
     j = i + 1
     while j < len(ref) and ref[j] != " ":
@@ -139,7 +139,7 @@ def _visual(ref: str, i: int, rng: random.Random) -> Edit:
 def _segment_opp(ref: str, i: int) -> float:
     if ref[i] == " ":
         prev_ok = i > 0 and is_letter(ref[i - 1])
-        return 1.0 if prev_ok and _next_word(ref, i) not in SEPARATE_WORDS else 0.0
+        return 1.0 if prev_ok and next_word(ref, i) not in SEPARATE_WORDS else 0.0
     if is_letter(ref[i]):
         start, end = _word_bounds(ref, i)
         return SPLIT_WEIGHT if i - start >= 2 and end - i >= 2 else 0.0
@@ -177,7 +177,7 @@ def _diacritic(ref: str, i: int, rng: random.Random) -> Edit:
 
 def _rule_opp(ref: str, i: int) -> float:
     if ref[i] == " ":
-        return 1.0 if _next_word(ref, i) in SEPARATE_WORDS else 0.0
+        return 1.0 if next_word(ref, i) in SEPARATE_WORDS else 0.0
     if ref[i] == "'":
         return 1.0
     if is_upper(ref[i]) and _is_sentence_start(ref, i):
